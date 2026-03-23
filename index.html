@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MecaQuiz — Las Máquinas</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #7c3aed;
+    --gold: #ffd700;
+    --xp: #00ff88;
+    --streak: #ff4757;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: rgba(0,212,255,0.15);
+    --glow: 0 0 20px rgba(0,212,255,0.3);
+    --glow2: 0 0 20px rgba(255,107,53,0.4);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Exo 2', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content:'';
+    position:fixed;
+    inset:0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(0,212,255,0.05) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(124,58,237,0.05) 0%, transparent 60%);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  /* NAVIGATION */
+  nav {
+    position: fixed;
+    top:0; left:0; right:0;
+    z-index: 100;
+    background: rgba(10,14,26,0.95);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    height: 64px;
+    gap: 8px;
+  }
+  .nav-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--accent);
+    margin-right: 16px;
+    text-shadow: var(--glow);
+  }
+  .nav-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-btn:hover, .nav-btn.active {
+    color: var(--accent);
+    border-color: var(--border);
+    background: rgba(0,212,255,0.05);
+    box-shadow: var(--glow);
+  }
+  .nav-stats {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-family: 'Orbitron', monospace;
+  }
+  .stat-chip .icon { font-size: 1rem; }
+  .stat-gold { color: var(--gold); }
+  .stat-xp { color: var(--xp); }
+  .stat-streak { color: var(--streak); }
+
+  /* MAIN CONTENT */
+  main {
+    padding-top: 80px;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+  .section { display:none; }
+  .section.active { display:block; }
+
+  /* ===== QUIZ SECTION ===== */
+  #quiz-section {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+  .quiz-header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .quiz-header h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 3px;
+    transition: width 0.5s ease;
+    box-shadow: 0 0 10px var(--accent);
+  }
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px;
+    box-shadow: 0 4px 40px rgba(0,0,0,0.4);
+    position: relative;
+    overflow: hidden;
+  }
+  .question-card::before {
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+  }
+  .q-category {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .q-number {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+  }
+  .q-text {
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 28px;
+  }
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .option-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    text-align: left;
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    line-height: 1.4;
+  }
+  .option-btn .opt-letter {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    border-radius: 50%;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: var(--accent);
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.08);
+    transform: translateY(-2px);
+    box-shadow: var(--glow);
+  }
+  .option-btn.correct {
+    border-color: var(--xp);
+    background: rgba(0,255,136,0.1);
+    box-shadow: 0 0 20px rgba(0,255,136,0.3);
+  }
+  .option-btn.correct .opt-letter {
+    background: var(--xp);
+    color: #000;
+    border-color: var(--xp);
+  }
+  .option-btn.wrong {
+    border-color: var(--streak);
+    background: rgba(255,71,87,0.1);
+    box-shadow: 0 0 20px rgba(255,71,87,0.3);
+  }
+  .option-btn.wrong .opt-letter {
+    background: var(--streak);
+    color: #fff;
+    border-color: var(--streak);
+  }
+  .option-btn:disabled { cursor: default; }
+
+  /* RESULT PANEL */
+  .result-panel {
+    display: none;
+    margin-top: 24px;
+    background: var(--surface2);
+    border-radius: 16px;
+    padding: 24px;
+    border: 1px solid var(--border);
+    animation: slideUp 0.4s ease;
+  }
+  .result-panel.show { display: block; }
+  @keyframes slideUp {
+    from { opacity:0; transform:translateY(20px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .result-verdict {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.2rem;
+    font-weight: 900;
+  }
+  .result-verdict.correct-v { color: var(--xp); }
+  .result-verdict.wrong-v { color: var(--streak); }
+  .rewards-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .reward-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-family: 'Orbitron', monospace;
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.5); opacity:0; }
+    to { transform: scale(1); opacity:1; }
+  }
+  .result-explanation {
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: #cbd5e1;
+    margin-bottom: 16px;
+  }
+  .emoli-reward {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(135deg, rgba(124,58,237,0.15), rgba(0,212,255,0.1));
+    border: 1px solid rgba(124,58,237,0.4);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+  }
+  .emoli-big { font-size: 2.5rem; }
+  .emoli-info strong { color: var(--accent3); font-family: 'Orbitron', monospace; }
+  .next-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    color: #fff;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .next-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--glow);
+  }
+
+  /* FINAL SCREEN */
+  #final-screen {
+    display: none;
+    text-align: center;
+    padding: 60px 24px;
+  }
+  #final-screen.show { display:block; }
+  #final-screen h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.5rem;
+    background: linear-gradient(135deg, var(--gold), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 16px;
+  }
+  .final-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 500px;
+    margin: 32px auto;
+  }
+  .final-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 16px;
+    text-align: center;
+  }
+  .final-stat .val {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.8rem;
+    font-weight: 900;
+  }
+  .final-stat .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .restart-btn {
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Orbitron', monospace;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 14px 40px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .restart-btn:hover {
+    background: var(--accent);
+    color: var(--bg);
+    box-shadow: var(--glow);
+  }
+
+  /* ===== SHOP SECTION ===== */
+  #shop-section {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: var(--accent);
+    margin-bottom: 8px;
+    text-shadow: var(--glow);
+  }
+  .section-sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 32px;
+  }
+  .shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
+  }
+  .shop-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .shop-item:hover {
+    border-color: var(--gold);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 30px rgba(255,215,0,0.15);
+  }
+  .shop-item .item-icon { font-size: 3rem; margin-bottom: 12px; display: block; }
+  .shop-item .item-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .shop-item .item-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.4;
+    margin-bottom: 16px;
+  }
+  .shop-item .item-price {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+  .buy-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--gold), var(--accent2));
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+    color: #000;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .buy-btn:hover { transform: scale(1.02); }
+  .buy-btn:disabled {
+    background: var(--surface2);
+    color: var(--muted);
+    cursor: not-allowed;
+    transform: none;
+  }
+  .shop-section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent3);
+    margin: 28px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* EMOLI EXCHANGE */
+  .emoli-exchange {
+    background: var(--surface);
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .emoli-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .emoli-chip {
+    background: var(--surface2);
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .emoli-chip:hover {
+    border-color: var(--accent3);
+    background: rgba(124,58,237,0.1);
+  }
+  .emoli-chip .e-icon { font-size: 1.5rem; }
+  .emoli-chip .e-val { color: var(--gold); font-weight: 700; font-family:'Orbitron',monospace; font-size:0.8rem; }
+
+  /* ===== BACKPACK SECTION ===== */
+  #backpack-section {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+  .backpack-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    background: var(--surface);
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    width: fit-content;
+  }
+  .bp-tab {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .bp-tab.active {
+    background: var(--accent3);
+    color: #fff;
+  }
+  .bp-content { display:none; }
+  .bp-content.active { display:block; }
+  .items-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px;
+  }
+  .inventory-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    position: relative;
+  }
+  .inventory-item .i-icon { font-size: 2.5rem; margin-bottom: 8px; display:block; }
+  .inventory-item .i-name { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+  .inventory-item .i-count {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: var(--accent3);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-family: 'Orbitron', monospace;
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+  .achievements-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .achievement {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: all 0.3s;
+  }
+  .achievement.unlocked {
+    border-color: var(--gold);
+    background: rgba(255,215,0,0.05);
+  }
+  .achievement .ach-icon { font-size: 2.5rem; filter: grayscale(1); }
+  .achievement.unlocked .ach-icon { filter: none; }
+  .achievement .ach-info .ach-name {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .achievement.unlocked .ach-info .ach-name { color: var(--gold); }
+  .achievement .ach-info .ach-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.3;
+    margin-top: 4px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+  }
+  .stat-card .sc-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .stat-card .sc-lbl {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+  .empty-state .e-icon { font-size: 4rem; margin-bottom: 16px; display:block; }
+
+  /* ===== RESUMEN SECTION ===== */
+  #resumen-section {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4), var(--glow);
+    border-color: var(--accent);
+  }
+  .card-header {
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .card-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    flex-shrink: 0;
+  }
+  .card-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .card-subtitle {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .card-preview {
+    padding: 0 24px 16px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .card-expand-hint {
+    padding: 12px 24px;
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-top: 1px solid var(--border);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    animation: modalIn 0.3s ease;
+    position: relative;
+  }
+  @keyframes modalIn {
+    from { opacity:0; transform: scale(0.92) translateY(20px); }
+    to { opacity:1; transform: scale(1) translateY(0); }
+  }
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    z-index: 10;
+  }
+  .modal-close:hover { background: var(--streak); border-color: var(--streak); }
+  .modal-banner {
+    height: 8px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 24px 24px 0 0;
+  }
+  .modal-body { padding: 32px; }
+  .modal-body h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .modal-body .m-subtitle {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-body p {
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: #cbd5e1;
+    margin-bottom: 16px;
+  }
+  .modal-body .formula-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    color: var(--accent);
+    margin: 16px 0;
+    text-align: center;
+  }
+  .modal-body .highlight {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .modal-body .highlight2 { color: var(--accent2); font-weight: 700; }
+  .modal-body .highlight3 { color: var(--xp); font-weight: 700; }
+  .modal-body ul {
+    list-style: none;
+    margin: 12px 0;
+  }
+  .modal-body ul li {
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.9rem;
+    color: #cbd5e1;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .modal-body ul li::before {
+    content: '→';
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .info-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .info-box .ib-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .info-box p {
+    font-size: 0.85rem;
+    margin: 0;
+    color: #94a3b8;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    z-index: 2000;
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.5s forwards;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+  @keyframes toastIn {
+    from { opacity:0; transform: translateX(100px); }
+    to { opacity:1; transform: translateX(0); }
+  }
+  @keyframes toastOut {
+    from { opacity:1; transform: translateX(0); }
+    to { opacity:0; transform: translateX(100px); }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--accent3); border-radius: 3px; }
+
+  @media(max-width:600px) {
+    .options-grid { grid-template-columns: 1fr; }
+    .final-stats { grid-template-columns: 1fr 1fr; }
+    .nav-stats { gap: 8px; }
+    .stat-chip { padding: 5px 10px; font-size: 0.75rem; }
+    .info-grid { grid-template-columns: 1fr; }
+    nav { gap: 4px; }
+    .nav-btn { padding: 6px 10px; font-size: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-logo">⚙️ MECAQUIZ</span>
+  <button class="nav-btn active" onclick="showSection('quiz')">🎮 Quiz</button>
+  <button class="nav-btn" onclick="showSection('shop')">🏪 Tienda</button>
+  <button class="nav-btn" onclick="showSection('backpack')">🎒 Mochila</button>
+  <button class="nav-btn" onclick="showSection('resumen')">📚 Resumen</button>
+  <div class="nav-stats">
+    <div class="stat-chip stat-gold"><span class="icon">💰</span><span id="ui-gold">0</span></div>
+    <div class="stat-chip stat-xp"><span class="icon">⭐</span><span id="ui-xp">0</span></div>
+    <div class="stat-chip stat-streak"><span class="icon">🔥</span><span id="ui-streak">0</span></div>
+  </div>
+</nav>
+
+<main>
+
+<!-- QUIZ -->
+<section id="quiz-section" class="section active">
+  <div class="quiz-header">
+    <h1>MECAQUIZ</h1>
+    <p style="color:var(--muted);font-size:0.9rem;">Demuestra lo que sabes sobre Las Máquinas</p>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <p id="progress-text" style="color:var(--muted);font-size:0.8rem;margin-top:4px;"></p>
+  </div>
+  <div class="question-card" id="question-card">
+    <div class="q-category" id="q-category"></div>
+    <div class="q-number" id="q-number"></div>
+    <div class="q-text" id="q-text"></div>
+    <div class="options-grid" id="options-grid"></div>
+  </div>
+  <div class="result-panel" id="result-panel">
+    <div class="result-header">
+      <div class="result-verdict" id="result-verdict"></div>
+      <div class="rewards-row" id="rewards-row"></div>
+    </div>
+    <div class="emoli-reward" id="emoli-reward" style="display:none">
+      <span class="emoli-big" id="emoli-icon"></span>
+      <div class="emoli-info">
+        <strong>¡Emoli obtenido!</strong>
+        <p id="emoli-name" style="color:var(--muted);font-size:0.85rem;margin-top:4px;"></p>
+        <p style="color:var(--muted);font-size:0.8rem;">Canjéalo en la tienda por monedas 💰</p>
+      </div>
+    </div>
+    <div class="result-explanation" id="result-explanation"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">SIGUIENTE PREGUNTA →</button>
+  </div>
+  <div id="final-screen">
+    <h2>🏆 ¡RONDA COMPLETADA!</h2>
+    <p style="color:var(--muted);font-size:1rem;">Has completado todas las preguntas de esta ronda</p>
+    <div class="final-stats">
+      <div class="final-stat">
+        <div class="val stat-gold" id="final-gold"></div>
+        <div class="lbl">💰 Monedas</div>
+      </div>
+      <div class="final-stat">
+        <div class="val stat-xp" id="final-xp"></div>
+        <div class="lbl">⭐ XP Total</div>
+      </div>
+      <div class="final-stat">
+        <div class="val stat-streak" id="final-correct"></div>
+        <div class="lbl">✅ Correctas</div>
+      </div>
+    </div>
+    <button class="restart-btn" onclick="restartQuiz()">JUGAR DE NUEVO</button>
+  </div>
+</section>
+
+<!-- SHOP -->
+<section id="shop-section" class="section">
+  <div class="section-title">🏪 TIENDA</div>
+  <div class="section-sub">Gasta tus monedas en potenciadores y ventajas</div>
+
+  <div class="shop-section-title">🔮 Potenciadores</div>
+  <div class="shop-grid" id="shop-grid"></div>
+
+  <div class="shop-section-title">✨ Canjear Emolis</div>
+  <div class="emoli-exchange">
+    <p style="font-size:0.9rem;color:var(--muted);margin-bottom:4px;">Tus emolis disponibles — pulsa uno para canjear por monedas 💰</p>
+    <div class="emoli-list" id="emoli-inventory"></div>
+    <p id="no-emolis" style="color:var(--muted);font-size:0.85rem;display:none;">No tienes emolis aún. ¡Responde preguntas para conseguirlos!</p>
+  </div>
+</section>
+
+<!-- BACKPACK -->
+<section id="backpack-section" class="section">
+  <div class="section-title">🎒 MOCHILA</div>
+  <div class="backpack-tabs">
+    <button class="bp-tab active" onclick="switchBpTab('items')">🎁 Objetos</button>
+    <button class="bp-tab" onclick="switchBpTab('achievements')">🏅 Logros</button>
+    <button class="bp-tab" onclick="switchBpTab('stats')">📊 Estadísticas</button>
+  </div>
+  <div class="bp-content active" id="bp-items"></div>
+  <div class="bp-content" id="bp-achievements"></div>
+  <div class="bp-content" id="bp-stats"></div>
+</section>
+
+<!-- RESUMEN -->
+<section id="resumen-section" class="section">
+  <div class="section-title">📚 RESUMEN — LAS MÁQUINAS</div>
+  <div class="section-sub">Pulsa cualquier tarjeta para expandir la información completa</div>
+  <div class="cards-grid" id="cards-grid"></div>
+</section>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    <div class="modal-banner"></div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// =========================================
+// STATE
+// =========================================
+const DEFAULT_STATE = {
+  gold: 0, xp: 0, streak: 0, maxStreak: 0,
+  totalCorrect: 0, totalAnswered: 0,
+  emolis: [],
+  inventory: {},
+  achievements: {},
+  quizIndex: 0,
+  quizOrder: [],
+  activeBoosts: {}
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('mecaquiz_state');
+    if (saved) return JSON.parse(saved);
+  } catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+
+function saveState() {
+  localStorage.setItem('mecaquiz_state', JSON.stringify(state));
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById('ui-gold').textContent = state.gold;
+  document.getElementById('ui-xp').textContent = state.xp;
+  document.getElementById('ui-streak').textContent = state.streak;
+}
+
+// =========================================
+// QUESTIONS DATA
+// =========================================
+const QUESTIONS = [
+  {
+    category: "Las Máquinas",
+    q: "¿Cuál es la definición correcta de máquina?",
+    opts: ["Un motor eléctrico que genera energía","Conjunto de elementos móviles y/o fijos conectados entre sí con una finalidad determinada","Un aparato que solo funciona con electricidad","Cualquier herramienta de trabajo manual"],
+    correct: 1,
+    explanation: "Una máquina es un conjunto de elementos móviles y/o fijos conectados entre sí que permite realizar un trabajo con una finalidad determinada, o bien aprovechar o transformar una energía.",
+    emoli: {icon:"⚙️", name:"Engranaje Dorado", value:15}
+  },
+  {
+    category: "Componentes",
+    q: "¿Cuál es la función del bastidor o chasis de una máquina?",
+    opts: ["Transformar la energía en movimiento","Controlar el encendido de la máquina","Estructura rígida que soporta el motor y el mecanismo, y da forma a la máquina","Transmitir el movimiento a otros elementos"],
+    correct: 2,
+    explanation: "El bastidor o chasis es la estructura rígida que soporta el motor y el mecanismo, y da forma a la máquina. Es como el esqueleto que mantiene todo en su lugar.",
+    emoli: {icon:"🏗️", name:"Chasis de Titanio", value:12}
+  },
+  {
+    category: "Componentes",
+    q: "¿Qué componente transforma el movimiento en otros tipos o lo transmite a otros elementos?",
+    opts: ["El bastidor","Los elementos de control","El motor","El mecanismo"],
+    correct: 3,
+    explanation: "El mecanismo transforma el movimiento en otros tipos o lo transmite a otros elementos. El motor es quien genera el movimiento inicial, y el mecanismo lo modifica o distribuye.",
+    emoli: {icon:"🔧", name:"Llave Mecánica", value:12}
+  },
+  {
+    category: "Energía",
+    q: "¿Qué máquinas realizan la transformación de energía mecánica a energía eléctrica?",
+    opts: ["Turbinas de vapor","Motores eléctricos","Generadores de corriente continua (dínamos) y alternadores","Captadores solares"],
+    correct: 2,
+    explanation: "La transformación de energía mecánica a eléctrica se realiza mediante generadores de corriente continua (como una dínamo) y generadores de corriente alterna (alternadores).",
+    emoli: {icon:"⚡", name:"Rayo Eléctrico", value:20}
+  },
+  {
+    category: "Energía",
+    q: "¿Qué tipo de energía produce la transformación realizada por los captadores solares?",
+    opts: ["De energía química a eléctrica","De energía radiante a energía térmica","De energía sonora a eléctrica","De energía mecánica a eléctrica"],
+    correct: 1,
+    explanation: "Los captadores solares transforman la energía radiante (del sol) en energía térmica (calor). Son fundamentales en instalaciones de energía solar térmica.",
+    emoli: {icon:"☀️", name:"Célula Solar", value:18}
+  },
+  {
+    category: "Trabajo y Potencia",
+    q: "¿Cuál es la fórmula correcta para calcular el trabajo (W)?",
+    opts: ["W = P / t","W = F · d","W = F / d","W = P · t"],
+    correct: 1,
+    explanation: "El trabajo (W) se calcula como W = F · d, es decir, la fuerza (en newtons) multiplicada por la distancia (en metros). El resultado se expresa en julios (J).",
+    emoli: {icon:"📐", name:"Regla del Trabajo", value:15}
+  },
+  {
+    category: "Trabajo y Potencia",
+    q: "¿Qué es la potencia (P) de una máquina?",
+    opts: ["La energía total que consume","El trabajo realizado en un segundo","La fuerza aplicada a una distancia","La resistencia que ofrece la máquina"],
+    correct: 1,
+    explanation: "La potencia (P) es el trabajo que se realiza en un segundo. Su fórmula es P = W/t. Cuanto más potente sea una máquina, menos tiempo necesitaremos para realizar el mismo trabajo útil.",
+    emoli: {icon:"💪", name:"Músculo Potencia", value:15}
+  },
+  {
+    category: "Rendimiento",
+    q: "¿Qué representa el rendimiento (η) de una máquina?",
+    opts: ["La velocidad máxima de la máquina","La relación entre trabajo útil y trabajo consumido × 100","La energía perdida en forma de calor","La potencia máxima que puede generar"],
+    correct: 1,
+    explanation: "El rendimiento (η) es la relación entre el trabajo útil (Wᵤ) y el trabajo consumido (Wc), expresado en porcentaje: η = (Wᵤ/Wc) × 100. Excepto en máquinas ideales, siempre es inferior al 100%.",
+    emoli: {icon:"📊", name:"Gráfico de Eficiencia", value:18}
+  },
+  {
+    category: "Máquinas Simples",
+    q: "¿Cuáles son los tres tipos de máquinas simples básicas?",
+    opts: ["Motor, mecanismo y bastidor","Palanca, rueda y plano inclinado","Polea, tornillo y rampa","Torno, cuña y polipasto"],
+    correct: 1,
+    explanation: "Las tres máquinas simples fundamentales son la palanca (1er, 2do o 3er género), la rueda (polea, polipasto, torno) y el plano inclinado (rampa, tornillo, cuña).",
+    emoli: {icon:"🔩", name:"Tornillo Plateado", value:12}
+  },
+  {
+    category: "Fuerzas",
+    q: "¿Qué es la fuerza motriz (F) en una máquina simple?",
+    opts: ["La fuerza que se opone al movimiento","La fuerza que actúa sobre la máquina para hacerla funcionar","El peso del objeto que se mueve","La ventaja mecánica de la máquina"],
+    correct: 1,
+    explanation: "La fuerza motriz (F) es la fuerza que actúa sobre una máquina. Si utilizamos la máquina manualmente, nosotros la aplicamos. Se mide en newtons (N).",
+    emoli: {icon:"🏋️", name:"Haltera de Fuerza", value:15}
+  },
+  {
+    category: "Fuerzas",
+    q: "¿Cómo se calcula la ventaja mecánica (i)?",
+    opts: ["i = F / R","i = R / F","i = F × d","i = R × d"],
+    correct: 1,
+    explanation: "La ventaja mecánica (i) es la relación entre la fuerza resistente y la fuerza motriz: i = R/F. Carece de unidades ya que es una proporción. Cuando es mayor que 1, la máquina multiplica la fuerza.",
+    emoli: {icon:"⚖️", name:"Balanza de Ventaja", value:20}
+  },
+  {
+    category: "La Palanca",
+    q: "¿Cuál es la ley de la palanca?",
+    opts: ["F × R = dm × dr","F · dp = R · dr","F + R = d constante","dp / dr = R / F"],
+    correct: 1,
+    explanation: "La ley de la palanca establece que F · dp = R · dr, donde dp es el brazo de potencia (distancia del fulcro a la fuerza motriz) y dr es el brazo de resistencia (distancia del fulcro a la fuerza resistente).",
+    emoli: {icon:"⚖️", name:"Palanca de Arquímedes", value:25}
+  },
+  {
+    category: "La Palanca",
+    q: "En una palanca de primer género, ¿dónde se sitúa el fulcro?",
+    opts: ["Al final del brazo","Entre la fuerza motriz (F) y la resistencia (R)","Entre la R y el fulcro","La F se sitúa entre el fulcro y la R"],
+    correct: 1,
+    explanation: "En una palanca de primer género, el fulcro se sitúa entre la fuerza motriz (F) y la resistencia (R). Ejemplos: tijeras, alicates, balanza de platillos y el balancín.",
+    emoli: {icon:"🎭", name:"Balancín Clásico", value:15}
+  },
+  {
+    category: "La Palanca",
+    q: "¿Cuál es un ejemplo de palanca de segundo género?",
+    opts: ["Las tijeras","La caña de pescar","La carretilla","Los alicates"],
+    correct: 2,
+    explanation: "En la palanca de segundo género, la resistencia (R) se sitúa entre la fuerza motriz (F) y el fulcro. La carretilla es el ejemplo clásico: la rueda es el fulcro, la carga es la resistencia y tus manos aplican la fuerza.",
+    emoli: {icon:"🛒", name:"Carretilla de Oro", value:15}
+  },
+  {
+    category: "La Rueda",
+    q: "¿Cuál es la característica de una polea fija?",
+    opts: ["Multiplica la fuerza necesaria","Cambia la dirección de la fuerza pero su ventaja mecánica es 1","Se mueve verticalmente junto con la carga","Reduce la distancia recorrida"],
+    correct: 1,
+    explanation: "Una polea fija cambia la dirección de la fuerza pero no aporta ventaja mecánica (i=1). F = R y d₁ = d₂. Su utilidad es facilitar tirar hacia abajo en lugar de hacia arriba.",
+    emoli: {icon:"🎡", name:"Polea Dorada", value:18}
+  },
+  {
+    category: "La Rueda",
+    q: "En un polipasto con n poleas móviles, ¿cuál es la fórmula para calcular la fuerza motriz?",
+    opts: ["F = R × 2n","F = R / (2 · n)","F = 2 · n · R","F = R · n"],
+    correct: 1,
+    explanation: "En un polipasto, F · 2 · n = R, por lo tanto F = R / (2·n), donde n es el número de poleas móviles. La ventaja mecánica es i = 2·n, lo que significa que multiplica la fuerza aplicada.",
+    emoli: {icon:"🏗️", name:"Polipasto Maestro", value:22}
+  },
+  {
+    category: "El Torno",
+    q: "¿Cuál es la fórmula del torno?",
+    opts: ["F = R × r","F · l = R · r","F = R + l","F · r = R · l"],
+    correct: 1,
+    explanation: "La fórmula del torno es F · l = R · r, donde l es la longitud del brazo de la manivela y r es el radio del torno. Cuanto más largo sea el brazo de la manivela, menos fuerza motriz habrá que ejercer.",
+    emoli: {icon:"🎠", name:"Manivela de Plata", value:18}
+  },
+  {
+    category: "Plano Inclinado",
+    q: "¿Cuál es la fórmula para calcular la fuerza en una rampa?",
+    opts: ["F = R × h","F · l = R · h","F = R / h","F + h = R + l"],
+    correct: 1,
+    explanation: "En una rampa, F · l = R · h, donde l es la longitud de la rampa y h es la altura. Cuanto más larga sea la rampa (menor ángulo), menos fuerza motriz habrá que aplicar para subir el mismo peso.",
+    emoli: {icon:"📐", name:"Plano Inclinado", value:15}
+  },
+  {
+    category: "El Tornillo",
+    q: "¿Cuál es la ley del tornillo?",
+    opts: ["F · 2πl = R · p","F · p = R · 2πl","F + p = R + l","F · l = R · πp"],
+    correct: 0,
+    explanation: "La ley del tornillo es: F · 2·π·l = R · p, donde l es el radio del tornillo (o distancia desde el centro hasta la fuerza motriz), p es el paso de rosca, y R es la fuerza resistente. La ventaja mecánica es i = 2·π·l / p.",
+    emoli: {icon:"🔩", name:"Tornillo Maestro", value:25}
+  },
+  {
+    category: "Máquinas Compuestas",
+    q: "¿Qué son las máquinas compuestas?",
+    opts: ["Máquinas con un único motor muy potente","Aparatos formados a partir de dos o más máquinas simples enlazadas en serie","Máquinas que solo funcionan con electricidad","Mecanismos que solo usan palancas"],
+    correct: 1,
+    explanation: "Las máquinas compuestas son aparatos formados a partir de dos o más máquinas simples enlazadas en serie. Cuando se activa una de las partes, las demás trabajan coordinadas para desarrollar funciones que por solas no podrían.",
+    emoli: {icon:"🤖", name:"Robot Compuesto", value:30}
+  }
+];
+
+// =========================================
+// SHOP ITEMS
+// =========================================
+const SHOP_ITEMS = [
+  { id: 'double_gold', icon: '💎', name: 'Doble Monedas', desc: 'La siguiente pregunta correcta da el doble de monedas', price: 50, type: 'boost' },
+  { id: 'double_xp', icon: '🌟', name: 'Doble XP', desc: 'La siguiente pregunta correcta da el doble de XP', price: 40, type: 'boost' },
+  { id: 'skip', icon: '⏭️', name: 'Saltar Pregunta', desc: 'Salta una pregunta sin perder la racha', price: 30, type: 'boost' },
+  { id: 'hint', icon: '💡', name: 'Pista Extra', desc: 'Elimina 2 opciones incorrectas en la siguiente pregunta', price: 35, type: 'boost' },
+  { id: 'shield', icon: '🛡️', name: 'Escudo de Racha', desc: 'Protege tu racha si fallas una vez', price: 60, type: 'boost' },
+  { id: 'lucky', icon: '🍀', name: 'Trébol de la Suerte', desc: '25% de probabilidad de dar respuesta correcta automáticamente', price: 45, type: 'boost' },
+];
+
+const EMOLI_VALUES = {
+  "⚙️":15,"🏗️":12,"🔧":12,"⚡":20,"☀️":18,"📐":15,"💪":15,"📊":18,
+  "🔩":12,"🏋️":15,"⚖️":20,"🎭":15,"🛒":15,"🎡":18,"💎":22,"🎠":18,"🤖":30
+};
+
+// =========================================
+// ACHIEVEMENTS
+// =========================================
+const ACHIEVEMENTS_DEF = [
+  { id:'first_correct', icon:'🎯', name:'Primera Sangre', desc:'Responde tu primera pregunta correctamente' },
+  { id:'streak5', icon:'🔥', name:'En Llamas', desc:'Consigue una racha de 5 respuestas correctas' },
+  { id:'streak10', icon:'🌋', name:'Imparable', desc:'Consigue una racha de 10 respuestas correctas' },
+  { id:'gold100', icon:'💰', name:'Ahorrador', desc:'Acumula 100 monedas de oro' },
+  { id:'gold500', icon:'🏦', name:'Millonario', desc:'Acumula 500 monedas de oro' },
+  { id:'xp200', icon:'⭐', name:'Aprendiz', desc:'Consigue 200 puntos de experiencia' },
+  { id:'xp1000', icon:'🌟', name:'Experto', desc:'Consigue 1000 puntos de experiencia' },
+  { id:'all_correct', icon:'🏆', name:'Perfeccionista', desc:'Completa todas las preguntas correctamente en una ronda' },
+  { id:'buy_item', icon:'🛍️', name:'Comprador', desc:'Compra tu primer objeto en la tienda' },
+  { id:'emoli10', icon:'✨', name:'Coleccionista', desc:'Acumula 10 emolis' },
+];
+
+// =========================================
+// RESUMEN DATA
+// =========================================
+const CARDS_DATA = [
+  {
+    icon:'⚙️', color:'rgba(0,212,255,0.15)', borderColor:'rgba(0,212,255,0.4)',
+    title:'Las Máquinas', subtitle:'Definición y componentes',
+    preview:'Conjunto de elementos conectados con una finalidad determinada...',
+    content: `
+      <h2>⚙️ Las Máquinas</h2>
+      <p class="m-subtitle">Definición, componentes y tipos básicos</p>
+      <p>Con el fin de realizar tareas, los seres humanos hemos inventado artefactos y utensilios para llevarlas a cabo con menos esfuerzo y en menos tiempo.</p>
+      <p>Una <span class="highlight">máquina</span> es un conjunto de elementos móviles y/o fijos <strong>conectados entre sí</strong> que permite realizar un trabajo con una finalidad determinada, o bien <strong>aprovechar o transformar una energía</strong>.</p>
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="ib-title">🏗️ Bastidor / Chasis</div>
+          <p>Estructura rígida que soporta el motor y el mecanismo, dando forma a la máquina.</p>
+        </div>
+        <div class="info-box">
+          <div class="ib-title">⚡ Motor</div>
+          <p>Mecanismo que transforma la energía inicial en movimiento para realizar trabajo útil.</p>
+        </div>
+        <div class="info-box">
+          <div class="ib-title">🔄 Mecanismo</div>
+          <p>Transforma el movimiento en otros tipos o lo transmite a otros elementos.</p>
+        </div>
+        <div class="info-box">
+          <div class="ib-title">🎛️ Control y Seguridad</div>
+          <p>Elementos que ponen en marcha, apagan y regulan la máquina.</p>
+        </div>
+      </div>
+    `
+  },
+  {
+    icon:'⚡', color:'rgba(255,215,0,0.1)', borderColor:'rgba(255,215,0,0.4)',
+    title:'Transformaciones Energéticas', subtitle:'Tipos de energía en máquinas',
+    preview:'Las máquinas realizan distintas transformaciones energéticas...',
+    content: `
+      <h2>⚡ Transformaciones Energéticas</h2>
+      <p class="m-subtitle">A través de las máquinas</p>
+      <p>Una de las funciones de las máquinas consiste en realizar distintas transformaciones energéticas. Los tipos de energía son:</p>
+      <ul>
+        <li><span class="highlight">Mecánica</span>: asociada al movimiento de los cuerpos</li>
+        <li><span class="highlight2">Térmica</span>: relativa al calor o cambios de temperatura</li>
+        <li><span class="highlight">Radiante</span>: relacionada con efectos electromagnéticos de la luz</li>
+        <li><span class="highlight2">Sonora</span>: hace referencia al sonido</li>
+        <li><span class="highlight">Eléctrica</span>: al flujo de corriente eléctrica</li>
+        <li><span class="highlight3">Química</span>: la que desprenden las reacciones químicas</li>
+      </ul>
+      <div class="info-grid">
+        <div class="info-box"><div class="ib-title">Mecánica → Eléctrica</div><p>Dínamos y alternadores</p></div>
+        <div class="info-box"><div class="ib-title">Térmica → Mecánica</div><p>Turbinas de vapor (centrales)</p></div>
+        <div class="info-box"><div class="ib-title">Química → Eléctrica</div><p>Pilas y acumuladores</p></div>
+        <div class="info-box"><div class="ib-title">Eléctrica → Mecánica</div><p>Motores eléctricos</p></div>
+        <div class="info-box"><div class="ib-title">Radiante → Térmica</div><p>Captadores solares</p></div>
+        <div class="info-box"><div class="ib-title">Sonora → Eléctrica</div><p>Micrófonos</p></div>
+      </div>
+    `
+  },
+  {
+    icon:'💪', color:'rgba(124,58,237,0.15)', borderColor:'rgba(124,58,237,0.4)',
+    title:'Trabajo, Potencia y Rendimiento', subtitle:'Fórmulas y conceptos clave',
+    preview:'W = F · d | P = W/t | η = (Wᵤ/Wc) × 100...',
+    content: `
+      <h2>💪 Trabajo, Potencia y Rendimiento</h2>
+      <p class="m-subtitle">Fórmulas fundamentales de las máquinas</p>
+      <p>El <span class="highlight">trabajo (W)</span> es el resultado de aplicar una fuerza sobre un cuerpo y hacer que se desplace una distancia determinada. Se expresa en <strong>julios (J)</strong>.</p>
+      <div class="formula-box">W = F · d</div>
+      <p>La <span class="highlight2">potencia (P)</span> es el trabajo realizado en un segundo. Cuanto más potente sea una máquina, menos tiempo necesitaremos para realizar el trabajo útil.</p>
+      <div class="formula-box">P = W / t</div>
+      <p>El <span class="highlight3">rendimiento (η)</span> de una máquina es la relación entre el trabajo útil y el trabajo consumido. Siempre es inferior al 100% (excepto en máquinas ideales). El resto es energía perdida, normalmente en forma de calor.</p>
+      <div class="formula-box">η = (Wᵤ / Wc) × 100 &nbsp;&nbsp;|&nbsp;&nbsp; η = (Pᵤ / Pc) × 100</div>
+      <div class="info-grid">
+        <div class="info-box"><div class="ib-title">Trabajo (W)</div><p>Fuerza × distancia. En julios (J)</p></div>
+        <div class="info-box"><div class="ib-title">Potencia (P)</div><p>Trabajo / tiempo. En vatios (W)</p></div>
+        <div class="info-box"><div class="ib-title">Rendimiento (η)</div><p>% de energía aprovechada útilmente</p></div>
+        <div class="info-box"><div class="ib-title">Wc = Wᵤ + Wp</div><p>Trabajo consumido = útil + pérdidas</p></div>
+      </div>
+    `
+  },
+  {
+    icon:'⚖️', color:'rgba(0,255,136,0.1)', borderColor:'rgba(0,255,136,0.3)',
+    title:'Fuerzas y Ventaja Mecánica', subtitle:'Fuerza motriz, resistente y ventaja',
+    preview:'La ventaja mecánica: i = R/F. Sin unidades, es una proporción...',
+    content: `
+      <h2>⚖️ Fuerzas y Ventaja Mecánica</h2>
+      <p class="m-subtitle">Los dos tipos de fuerzas en máquinas simples</p>
+      <p><span class="highlight">Fuerza motriz (F)</span>: es la fuerza que actúa sobre una máquina. Si la usamos manualmente, la hacemos nosotros. La unidad de medida es el <strong>newton (N)</strong>.</p>
+      <p><span class="highlight2">Fuerza resistente (R)</span>: es la fuerza que se opone a la fuerza motriz. Se trata de la fuerza que debemos vencer para ejercer un trabajo, como el peso de un objeto. También se llama <strong>resistencia</strong>.</p>
+      <p>El objetivo de las máquinas simples es <strong>disminuir, aumentar o transformar</strong> la fuerza motriz necesaria para vencer la fuerza resistente.</p>
+      <div class="formula-box">i = R / F</div>
+      <p>La <span class="highlight3">ventaja mecánica (i)</span> es la relación entre R y F cuando F logra vencer a R. Carece de unidades (es una proporción). Si i > 1, la máquina multiplica la fuerza.</p>
+    `
+  },
+  {
+    icon:'🏗️', color:'rgba(255,107,53,0.1)', borderColor:'rgba(255,107,53,0.4)',
+    title:'La Palanca', subtitle:'Tipos y ley de la palanca',
+    preview:'F · dp = R · dr | 3 géneros según la posición del fulcro...',
+    content: `
+      <h2>🏗️ La Palanca</h2>
+      <p class="m-subtitle">Barra rígida con punto de apoyo (fulcro)</p>
+      <p>La <span class="highlight">palanca</span> es una máquina simple con una barra rígida y un punto de soporte llamado <strong>fulcro</strong>. Según su posición, permite multiplicar o dividir fuerzas.</p>
+      <div class="formula-box">F · dp = R · dr</div>
+      <p>donde <strong>dp</strong> = brazo de potencia (fulcro → F) y <strong>dr</strong> = brazo de resistencia (fulcro → R).</p>
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="ib-title">1er Género — Fulcro entre F y R</div>
+          <p>Ejemplos: tijeras, alicates, balanza de platillos, balancín. i puede ser &gt;1, =1 o &lt;1.</p>
+        </div>
+        <div class="info-box">
+          <div class="ib-title">2do Género — R entre F y fulcro</div>
+          <p>Ejemplos: carretilla, cascanueces. i siempre &gt;1 (ventaja de fuerza).</p>
+        </div>
+        <div class="info-box">
+          <div class="ib-title">3er Género — F entre fulcro y R</div>
+          <p>Ejemplos: caña de pescar, pinzas. i siempre &lt;1 (ventaja de velocidad/distancia).</p>
+        </div>
+        <div class="info-box">
+          <div class="ib-title">Dato histórico</div>
+          <p>Arquímedes de Siracusa dijo: «Dadme un punto de apoyo y moveré el mundo.»</p>
+        </div>
+      </div>
+    `
+  },
+  {
+    icon:'🎡', color:'rgba(0,212,255,0.1)', borderColor:'rgba(0,212,255,0.3)',
+    title:'La Rueda: Polea y Polipasto', subtitle:'Poleas fijas, móviles y polipastos',
+    preview:'Polea fija: F=R, i=1. Polipasto: F=R/(2·n), i=2·n...',
+    content: `
+      <h2>🎡 La Rueda — Polea y Polipasto</h2>
+      <p class="m-subtitle">Máquinas simples basadas en la rueda</p>
+      <p>La <span class="highlight">polea</span> es una rueda que gira en torno a un eje y tiene un canal por donde pasa la cuerda. Las <strong>poleas fijas</strong> no aportan ventaja mecánica (i=1) pero cambian la dirección de la fuerza.</p>
+      <div class="formula-box">Polea fija: F = R &nbsp;|&nbsp; d₁ = d₂</div>
+      <p>El <span class="highlight2">polipasto</span> combina poleas fijas y móviles. Las poleas móviles (n) están por debajo de las fijas y se desplazan verticalmente.</p>
+      <div class="formula-box">F · 2 · n = R &nbsp;&nbsp;→&nbsp;&nbsp; F = R / (2·n) &nbsp;&nbsp;|&nbsp;&nbsp; i = 2·n</div>
+      <div class="formula-box">d₁ = d₂ · 2 · n &nbsp;&nbsp;(la cuerda se estira más)</div>
+      <p>El <span class="highlight3">torno</span> es un cilindro sostenido por los extremos con una manivela y una cuerda. Fórmula: <strong>F · l = R · r</strong> (l = brazo de manivela, r = radio del torno).</p>
+    `
+  },
+  {
+    icon:'📐', color:'rgba(255,215,0,0.1)', borderColor:'rgba(255,215,0,0.3)',
+    title:'El Plano Inclinado', subtitle:'Rampa, cuña y tornillo',
+    preview:'Rampa: F·l = R·h. Tornillo: F·2πl = R·p...',
+    content: `
+      <h2>📐 El Plano Inclinado</h2>
+      <p class="m-subtitle">Rampa, cuña y tornillo</p>
+      <p>La <span class="highlight">rampa</span> es una máquina simple formada por un plano inclinado por el que se empuja un cuerpo. Cuanto más larga sea la rampa, menos fuerza habrá que aplicar.</p>
+      <div class="formula-box">F · l = R · h</div>
+      <p>La <span class="highlight2">cuña</span> tiene dos planos inclinados. La fuerza se aplica perpendicularmente a la base y se transmite multiplicada a los lados. Ejemplo: el hacha y el arado.</p>
+      <p>El <span class="highlight3">tornillo</span> es un plano inclinado enrollado sobre un cilindro (la rosca). La fuerza motriz recorre la circunferencia del tornillo (2·π·l) y la fuerza resistente actúa en el paso de rosca (p).</p>
+      <div class="formula-box">Ley del tornillo: F · 2·π·l = R · p</div>
+      <div class="formula-box">Ventaja mecánica: i = R/F = 2·π·l / p</div>
+      <div class="info-grid">
+        <div class="info-box"><div class="ib-title">Rampa</div><p>Carretillas de obra, rampas de acceso, toboganes industriales</p></div>
+        <div class="info-box"><div class="ib-title">Tornillo</div><p>La métrica (M) indica milímetros del diámetro. M2 = tornillo de 2mm</p></div>
+      </div>
+    `
+  },
+  {
+    icon:'🤖', color:'rgba(124,58,237,0.15)', borderColor:'rgba(124,58,237,0.4)',
+    title:'Máquinas Compuestas', subtitle:'Combinación de máquinas simples',
+    preview:'Formadas por 2 o más máquinas simples enlazadas en serie...',
+    content: `
+      <h2>🤖 Máquinas Compuestas</h2>
+      <p class="m-subtitle">La evolución de las máquinas simples</p>
+      <p>Las <span class="highlight">máquinas compuestas</span> son aparatos formados a partir de dos o más máquinas simples enlazadas en serie. Cuando se activa una parte, las demás trabajan coordinadamente realizando funciones que por solas no podrían.</p>
+      <p>Las máquinas compuestas han evolucionado: primero fueron mecánicas, luego eléctricas y mixtas, gracias al descubrimiento de la electricidad.</p>
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="ib-title">⚙️ Operadores Mecánicos</div>
+          <p>Permiten el funcionamiento de la máquina y convierten la fuerza en movimiento. El conjunto se llama <strong>mecanismo</strong>.</p>
+        </div>
+        <div class="info-box">
+          <div class="ib-title">🔧 Principales Operadores</div>
+          <p>Palancas, ruedas, ejes y engranajes son los operadores mecánicos más comunes en máquinas compuestas.</p>
+        </div>
+        <div class="info-box">
+          <div class="ib-title">🏭 Ejemplos</div>
+          <p>Motor de coche, máquina de coser, central eléctrica, grúa de obra.</p>
+        </div>
+        <div class="info-box">
+          <div class="ib-title">📈 Evolución</div>
+          <p>Mecánicas → Eléctricas → Mixtas → Electrónicas / Automatizadas</p>
+        </div>
+      </div>
+    `
+  }
+];
+
+// =========================================
+// QUIZ LOGIC
+// =========================================
+let currentQ = null;
+let answered = false;
+let roundCorrect = 0;
+
+function initQuiz() {
+  if (!state.quizOrder || state.quizOrder.length === 0 || state.quizIndex >= state.quizOrder.length) {
+    state.quizOrder = shuffle([...Array(QUESTIONS.length).keys()]);
+    state.quizIndex = 0;
+    roundCorrect = 0;
+  }
+  showQuestion();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function showQuestion() {
+  const finalScreen = document.getElementById('final-screen');
+  const qCard = document.getElementById('question-card');
+  const resultPanel = document.getElementById('result-panel');
+
+  if (state.quizIndex >= state.quizOrder.length) {
+    finalScreen.classList.add('show');
+    qCard.style.display = 'none';
+    resultPanel.classList.remove('show');
+    document.getElementById('final-gold').textContent = state.gold;
+    document.getElementById('final-xp').textContent = state.xp;
+    document.getElementById('final-correct').textContent = roundCorrect + '/' + QUESTIONS.length;
+    checkAchievements();
+    if (roundCorrect === QUESTIONS.length) unlockAchievement('all_correct');
+    return;
+  }
+
+  finalScreen.classList.remove('show');
+  qCard.style.display = 'block';
+  resultPanel.classList.remove('show');
+  answered = false;
+
+  const idx = state.quizOrder[state.quizIndex];
+  currentQ = QUESTIONS[idx];
+
+  // Progress
+  const pct = (state.quizIndex / QUESTIONS.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `Pregunta ${state.quizIndex+1} de ${QUESTIONS.length}`;
+
+  document.getElementById('q-category').textContent = '📂 ' + currentQ.category;
+  document.getElementById('q-number').textContent = `Pregunta ${state.quizIndex+1}`;
+  document.getElementById('q-text').textContent = currentQ.q;
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  currentQ.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    // Hint boost: eliminate 2 wrong options
+    if (state.activeBoosts && state.activeBoosts.hint && i !== currentQ.correct) {
+      btn.style.opacity = '0.3';
+      btn.disabled = true;
+    }
+    grid.appendChild(btn);
+  });
+
+  // Lucky boost
+  if (state.activeBoosts && state.activeBoosts.lucky && Math.random() < 0.25) {
+    setTimeout(() => selectAnswer(currentQ.correct), 500);
+  }
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const isCorrect = idx === currentQ.correct;
+  btns[idx].classList.add(isCorrect ? 'correct' : 'wrong');
+  if (!isCorrect) btns[currentQ.correct].classList.add('correct');
+
+  // Calculate rewards
+  let goldReward = isCorrect ? (10 + state.streak * 2) : 0;
+  let xpReward = isCorrect ? (20 + state.streak * 3) : 5;
+  const streakBonus = isCorrect && state.streak >= 3;
+
+  if (state.activeBoosts && state.activeBoosts.double_gold && isCorrect) goldReward *= 2;
+  if (state.activeBoosts && state.activeBoosts.double_xp && isCorrect) xpReward *= 2;
+
+  if (isCorrect) {
+    state.streak++;
+    state.totalCorrect++;
+    roundCorrect++;
+    if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+    unlockAchievement('first_correct');
+    if (state.streak >= 5) unlockAchievement('streak5');
+    if (state.streak >= 10) unlockAchievement('streak10');
+  } else {
+    if (state.activeBoosts && state.activeBoosts.shield) {
+      delete state.activeBoosts.shield;
+      showToast('🛡️ ¡Escudo activado! Racha protegida');
+    } else {
+      state.streak = 0;
+    }
+  }
+  state.totalAnswered++;
+  state.gold += goldReward;
+  state.xp += xpReward;
+  if (state.gold >= 100) unlockAchievement('gold100');
+  if (state.gold >= 500) unlockAchievement('gold500');
+  if (state.xp >= 200) unlockAchievement('xp200');
+  if (state.xp >= 1000) unlockAchievement('xp1000');
+
+  // Clear used boosts
+  if (state.activeBoosts) {
+    delete state.activeBoosts.double_gold;
+    delete state.activeBoosts.double_xp;
+    delete state.activeBoosts.hint;
+    delete state.activeBoosts.lucky;
+  }
+
+  // Emoli
+  const emoli = currentQ.emoli;
+  const showEmoli = isCorrect && Math.random() < 0.7;
+  if (showEmoli) {
+    state.emolis.push({icon: emoli.icon, name: emoli.name, value: emoli.value});
+    const totalEmolis = state.emolis.length;
+    if (totalEmolis >= 10) unlockAchievement('emoli10');
+  }
+
+  // Show result panel
+  const panel = document.getElementById('result-panel');
+  panel.classList.add('show');
+
+  document.getElementById('result-verdict').textContent = isCorrect ? '✅ ¡CORRECTO!' : '❌ Incorrecto';
+  document.getElementById('result-verdict').className = 'result-verdict ' + (isCorrect ? 'correct-v' : 'wrong-v');
+
+  const rewardsRow = document.getElementById('rewards-row');
+  rewardsRow.innerHTML = '';
+  if (goldReward > 0) rewardsRow.innerHTML += `<div class="reward-badge" style="color:var(--gold)">💰 +${goldReward}</div>`;
+  rewardsRow.innerHTML += `<div class="reward-badge" style="color:var(--xp)">⭐ +${xpReward}</div>`;
+  if (streakBonus) rewardsRow.innerHTML += `<div class="reward-badge" style="color:var(--streak)">🔥 Racha x${state.streak}</div>`;
+
+  const emoliBadge = document.getElementById('emoli-reward');
+  if (showEmoli) {
+    emoliBadge.style.display = 'flex';
+    document.getElementById('emoli-icon').textContent = emoli.icon;
+    document.getElementById('emoli-name').textContent = emoli.name + ` (vale ${emoli.value} 💰)`;
+  } else {
+    emoliBadge.style.display = 'none';
+  }
+
+  document.getElementById('result-explanation').innerHTML = '<strong>💡 Info adicional:</strong><br>' + currentQ.explanation;
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.textContent = state.quizIndex+1 >= QUESTIONS.length ? 'VER RESULTADOS →' : 'SIGUIENTE PREGUNTA →';
+
+  saveState();
+}
+
+function nextQuestion() {
+  if (state.activeBoosts && state.activeBoosts.skip_used) {
+    delete state.activeBoosts.skip_used;
+  }
+  state.quizIndex++;
+  saveState();
+  showQuestion();
+}
+
+function restartQuiz() {
+  state.quizOrder = shuffle([...Array(QUESTIONS.length).keys()]);
+  state.quizIndex = 0;
+  roundCorrect = 0;
+  saveState();
+  document.getElementById('final-screen').classList.remove('show');
+  document.getElementById('question-card').style.display = 'block';
+  showQuestion();
+}
+
+// Skip boost
+function useSkip() {
+  if (!state.inventory['skip'] || state.inventory['skip'] <= 0) return;
+  if (!answered) {
+    state.inventory['skip']--;
+    state.quizIndex++;
+    saveState();
+    showQuestion();
+  }
+}
+
+// =========================================
+// SHOP
+// =========================================
+function renderShop() {
+  const grid = document.getElementById('shop-grid');
+  grid.innerHTML = '';
+  SHOP_ITEMS.forEach(item => {
+    const count = (state.inventory[item.id] || 0);
+    const canBuy = state.gold >= item.price;
+    grid.innerHTML += `
+      <div class="shop-item">
+        <span class="item-icon">${item.icon}</span>
+        <div class="item-name">${item.name}</div>
+        <div class="item-desc">${item.desc}</div>
+        ${count > 0 ? `<div style="color:var(--xp);font-size:0.8rem;margin-bottom:8px;">Tienes: ${count}</div>` : ''}
+        <div class="item-price">💰 ${item.price}</div>
+        <button class="buy-btn" ${canBuy?'':'disabled'} onclick="buyItem('${item.id}')">
+          ${canBuy ? '🛒 Comprar' : 'Sin fondos'}
+        </button>
+      </div>`;
+  });
+
+  renderEmoliInventory();
+}
+
+function buyItem(id) {
+  const item = SHOP_ITEMS.find(i => i.id === id);
+  if (!item || state.gold < item.price) return;
+  state.gold -= item.price;
+  state.inventory[item.id] = (state.inventory[item.id] || 0) + 1;
+  // Activate boost immediately for single-use items
+  if (!state.activeBoosts) state.activeBoosts = {};
+  state.activeBoosts[id] = true;
+  unlockAchievement('buy_item');
+  saveState();
+  renderShop();
+  renderBackpack();
+  showToast(`✅ ¡${item.icon} ${item.name} activado!`);
+}
+
+function renderEmoliInventory() {
+  const container = document.getElementById('emoli-inventory');
+  const noMsg = document.getElementById('no-emolis');
+  container.innerHTML = '';
+  if (!state.emolis || state.emolis.length === 0) {
+    noMsg.style.display = 'block';
+    return;
+  }
+  noMsg.style.display = 'none';
+  // Group emolis
+  const grouped = {};
+  state.emolis.forEach(e => {
+    const key = e.name;
+    if (!grouped[key]) grouped[key] = {icon: e.icon, name: e.name, value: e.value, count: 0};
+    grouped[key].count++;
+  });
+  Object.values(grouped).forEach(g => {
+    const chip = document.createElement('div');
+    chip.className = 'emoli-chip';
+    chip.innerHTML = `<span class="e-icon">${g.icon}</span><div><div style="font-size:0.8rem;font-weight:600;">${g.name} ×${g.count}</div><div class="e-val">💰 ${g.value} c/u</div></div>`;
+    chip.onclick = () => exchangeEmoli(g.name);
+    container.appendChild(chip);
+  });
+}
+
+function exchangeEmoli(name) {
+  const idx = state.emolis.findIndex(e => e.name === name);
+  if (idx === -1) return;
+  const emoli = state.emolis.splice(idx, 1)[0];
+  state.gold += emoli.value;
+  saveState();
+  renderShop();
+  showToast(`✨ Emoli canjeado por 💰 ${emoli.value} monedas`);
+}
+
+// =========================================
+// BACKPACK
+// =========================================
+function renderBackpack() {
+  renderBpItems();
+  renderBpAchievements();
+  renderBpStats();
+}
+
+function renderBpItems() {
+  const container = document.getElementById('bp-items');
+  const items = Object.entries(state.inventory).filter(([k,v]) => v > 0);
+  if (items.length === 0 && (!state.emolis || state.emolis.length === 0)) {
+    container.innerHTML = '<div class="empty-state"><span class="e-icon">🎒</span>Tu mochila está vacía.<br>Compra objetos en la tienda o gana emolis respondiendo preguntas.</div>';
+    return;
+  }
+  let html = '<div class="items-grid">';
+  items.forEach(([id, count]) => {
+    const item = SHOP_ITEMS.find(i => i.id === id);
+    if (!item || count <= 0) return;
+    const isActive = state.activeBoosts && state.activeBoosts[id];
+    html += `<div class="inventory-item" ${isActive?'style="border-color:var(--xp)"':''}>
+      <span class="i-icon">${item.icon}</span>
+      <div class="i-name">${item.name}</div>
+      ${isActive ? '<div style="color:var(--xp);font-size:0.75rem;margin-top:4px;">✅ Activo</div>' : ''}
+      <span class="i-count">×${count}</span>
+    </div>`;
+  });
+  if (state.emolis && state.emolis.length > 0) {
+    const grouped = {};
+    state.emolis.forEach(e => {
+      if (!grouped[e.name]) grouped[e.name] = {icon: e.icon, name: e.name, count: 0};
+      grouped[e.name].count++;
+    });
+    Object.values(grouped).forEach(g => {
+      html += `<div class="inventory-item" style="border-color:rgba(124,58,237,0.4)">
+        <span class="i-icon">${g.icon}</span>
+        <div class="i-name">${g.name}</div>
+        <div style="color:var(--accent3);font-size:0.75rem;margin-top:4px;">✨ Emoli</div>
+        <span class="i-count">×${g.count}</span>
+      </div>`;
+    });
+  }
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function renderBpAchievements() {
+  const container = document.getElementById('bp-achievements');
+  let html = '<div class="achievements-grid">';
+  ACHIEVEMENTS_DEF.forEach(a => {
+    const unlocked = state.achievements && state.achievements[a.id];
+    html += `<div class="achievement ${unlocked?'unlocked':''}">
+      <span class="ach-icon">${a.icon}</span>
+      <div class="ach-info">
+        <div class="ach-name">${unlocked?'✅ ':''} ${a.name}</div>
+        <div class="ach-desc">${a.desc}</div>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function renderBpStats() {
+  const container = document.getElementById('bp-stats');
+  const acc = state.totalAnswered > 0 ? Math.round((state.totalCorrect/state.totalAnswered)*100) : 0;
+  container.innerHTML = `<div class="stats-grid">
+    <div class="stat-card"><div class="sc-val">${state.totalAnswered}</div><div class="sc-lbl">Preguntas respondidas</div></div>
+    <div class="stat-card"><div class="sc-val">${state.totalCorrect}</div><div class="sc-lbl">Respuestas correctas</div></div>
+    <div class="stat-card"><div class="sc-val">${acc}%</div><div class="sc-lbl">Precisión</div></div>
+    <div class="stat-card"><div class="sc-val">${state.maxStreak}</div><div class="sc-lbl">Racha máxima</div></div>
+    <div class="stat-card"><div class="sc-val">${state.gold}</div><div class="sc-lbl">💰 Monedas totales</div></div>
+    <div class="stat-card"><div class="sc-val">${state.xp}</div><div class="sc-lbl">⭐ XP Total</div></div>
+  </div>`;
+}
+
+function switchBpTab(tab) {
+  document.querySelectorAll('.bp-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.bp-content').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('bp-'+tab).classList.add('active');
+}
+
+// =========================================
+// ACHIEVEMENTS
+// =========================================
+function unlockAchievement(id) {
+  if (!state.achievements) state.achievements = {};
+  if (!state.achievements[id]) {
+    state.achievements[id] = true;
+    const ach = ACHIEVEMENTS_DEF.find(a => a.id === id);
+    if (ach) showToast(`🏅 Logro desbloqueado: ${ach.name}`);
+  }
+}
+
+function checkAchievements() {
+  if (state.gold >= 100) unlockAchievement('gold100');
+  if (state.gold >= 500) unlockAchievement('gold500');
+  if (state.xp >= 200) unlockAchievement('xp200');
+  if (state.xp >= 1000) unlockAchievement('xp1000');
+  if (state.maxStreak >= 5) unlockAchievement('streak5');
+  if (state.maxStreak >= 10) unlockAchievement('streak10');
+}
+
+// =========================================
+// RESUMEN CARDS
+// =========================================
+function renderCards() {
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = '';
+  CARDS_DATA.forEach((card, i) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.style.borderColor = card.borderColor;
+    el.innerHTML = `
+      <div class="card-header">
+        <div class="card-icon" style="background:${card.color};border:1px solid ${card.borderColor}">${card.icon}</div>
+        <div>
+          <div class="card-title">${card.title}</div>
+          <div class="card-subtitle">${card.subtitle}</div>
+        </div>
+      </div>
+      <div class="card-preview">${card.preview}</div>
+      <div class="card-expand-hint">↗ VER COMPLETO</div>
+    `;
+    el.onclick = () => openModal(card);
+    grid.appendChild(el);
+  });
+}
+
+function openModal(card) {
+  document.getElementById('modal-body').innerHTML = card.content;
+  document.getElementById('modal-overlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
+}
+
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+// =========================================
+// NAVIGATION
+// =========================================
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(name+'-section').classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'shop') renderShop();
+  if (name === 'backpack') renderBackpack();
+  if (name === 'resumen') renderCards();
+}
+
+// =========================================
+// TOAST
+// =========================================
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// =========================================
+// INIT
+// =========================================
+updateUI();
+initQuiz();
+renderCards();
+</script>
+</body>
+</html>
